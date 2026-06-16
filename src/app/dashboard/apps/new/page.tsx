@@ -22,7 +22,7 @@ export default function NewAppPage() {
         alert("Failed to register app: " + res.error);
         return;
       }
-      setApiKey(res.app.apiKey);
+      setApiKey(res.app!.apiKey);
       setSuccess(true);
     } catch (err: any) {
       console.error(err);
