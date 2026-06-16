@@ -114,19 +114,24 @@ export async function getUserApps() {
 }
 
 export async function registerApp(name: string, domain: string) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) throw new Error("Unauthorized");
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) throw new Error("Unauthorized: session.user.id is missing.");
 
-  const apiKey = `mm_live_${Math.random().toString(36).substring(2, 15)}`;
-  
-  const [app] = await db.insert(apps).values({
-    name,
-    domain,
-    apiKey,
-    userId: session.user.id,
-  }).returning();
+    const apiKey = `mm_live_${Math.random().toString(36).substring(2, 15)}`;
+    
+    const [app] = await db.insert(apps).values({
+      name,
+      domain,
+      apiKey,
+      userId: session.user.id,
+    }).returning();
 
-  return app;
+    return { success: true, app };
+  } catch (err: any) {
+    console.error("registerApp Error:", err);
+    return { success: false, error: err.message || "Unknown database error" };
+  }
 }
 
 export async function generateAIContent(prompt: string, context: string) {

@@ -17,12 +17,16 @@ export default function NewAppPage() {
     e.preventDefault();
     setLoading(true);
     try {
-      const app = await registerApp(name, domain);
-      setApiKey(app.apiKey);
+      const res = await registerApp(name, domain);
+      if (!res.success) {
+        alert("Failed to register app: " + res.error);
+        return;
+      }
+      setApiKey(res.app.apiKey);
       setSuccess(true);
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      alert("Failed to register app. Please ensure your database is connected and try again.");
+      alert("Failed to register app. Please ensure your database is connected and try again. Error: " + err.message);
     } finally {
       setLoading(false);
     }
