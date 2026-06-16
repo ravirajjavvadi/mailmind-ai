@@ -83,7 +83,21 @@ export const events = pgTable("events", {
   receivedAt: timestamp("received_at").defaultNow().notNull(),
 });
 
-// 4. Workflows (The automation rules)
+// 4. Templates (Email Designs)
+export const templates = pgTable("templates", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: text("userId").references(() => users.id).notNull(),
+  name: text("name").notNull(),
+  subject: text("subject").notNull(),
+  htmlContent: text("html_content").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const templatesRelations = relations(templates, ({ many }) => ({
+  workflows: many(workflows),
+}));
+
+// 5. Workflows (The automation rules)
 export const workflows = pgTable("workflows", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: text("userId").references(() => users.id),
@@ -91,17 +105,29 @@ export const workflows = pgTable("workflows", {
   name: text("name").notNull(),
   triggerEvent: text("trigger_event").notNull(), // Matches event name
   condition: text("condition"), // e.g., "data.marks > 70"
-  templateId: text("template_id"), // AI template to use
+  templateId: uuid("template_id").references(() => templates.id), // AI template to use
   isActive: boolean("is_active").default(true).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
 export const workflowsRelations = relations(workflows, ({ one, many }) => ({
   app: one(apps, { fields: [workflows.appId], references: [apps.id] }),
+  template: one(templates, { fields: [workflows.templateId], references: [templates.id] }),
   emailLogs: many(emailLogs),
 }));
 
-// 5. Email Logs (History)
+// 6. Audience (CRM)
+export const audience = pgTable("audience", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: text("userId").references(() => users.id).notNull(),
+  email: text("email").notNull(),
+  firstName: text("first_name"),
+  lastName: text("last_name"),
+  metadata: jsonb("metadata"), // Arbitrary data collected from events
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// 7. Email Logs (History)
 export const emailLogs = pgTable("email_logs", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: text("userId").references(() => users.id),

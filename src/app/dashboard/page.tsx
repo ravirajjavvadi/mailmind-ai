@@ -30,7 +30,7 @@ import {
   Filler
 } from 'chart.js';
 import { Line } from 'react-chartjs-2';
-import { getDashboardStats, getRecentActivities, getActiveWorkflows } from './actions';
+import { getDashboardStats, getRecentActivities, getActiveWorkflows, getUserApps } from './actions';
 import Link from 'next/link';
 
 ChartJS.register(
@@ -47,30 +47,31 @@ ChartJS.register(
 export default function DashboardOverview() {
   const [stats, setStats] = useState<any[]>([]);
   const [activities, setActivities] = useState<any[]>([]);
-  const [workflows, setWorkflows] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [onboarding, setOnboarding] = useState(false);
+  const [appsList, setAppsList] = useState<any[]>([]);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   useEffect(() => {
     async function fetchData() {
       try {
-        const [s, a, w] = await Promise.all([
+        const [s, a, w, userApps] = await Promise.all([
           getDashboardStats(),
           getRecentActivities(),
-          getActiveWorkflows()
+          getActiveWorkflows(),
+          getUserApps()
         ]);
         
         if (s) {
           setOnboarding(s.appCount === 0);
           setStats([
             { label: "Total Sent", value: s.totalSent, change: "+0%", trend: "up", icon: <Mail className="w-5 h-5 text-indigo-400" /> },
-            { label: "Total Events", value: s.totalEvents, change: "+0%", trend: "up", icon: <Activity className="w-5 h-5 text-emerald-400" /> },
+            { label: "Total Signals", value: s.totalEvents, change: "+0%", trend: "up", icon: <Activity className="w-5 h-5 text-emerald-400" /> },
             { label: "Active Rules", value: s.activeWorkflows, change: "+0%", trend: "up", icon: <Zap className="w-5 h-5 text-blue-400" /> },
             { label: "Failed", value: s.failedEmails, change: "-0", trend: "up", icon: <AlertCircle className="w-5 h-5 text-red-500" /> },
           ]);
         }
         if (a) setActivities(a);
         if (w) setWorkflows(w);
+        if (userApps) setAppsList(userApps);
       } catch (err) {
         console.error("Failed to fetch dashboard data:", err);
       } finally {
@@ -79,6 +80,12 @@ export default function DashboardOverview() {
     }
     fetchData();
   }, []);
+
+  const copyToClipboard = (key: string) => {
+    navigator.clipboard.writeText(key);
+    setCopiedKey(key);
+    setTimeout(() => setCopiedKey(null), 2000);
+  };
 
   const chartData = {
     labels: ['Jun 1', 'Jun 2', 'Jun 3', 'Jun 4', 'Jun 5', 'Jun 6', 'Jun 7'],
@@ -226,80 +233,103 @@ export default function DashboardOverview() {
         ))}
       </div>
 
-      {/* Main Chart Area */}
+      {/* Vercel-Like Connected Projects Hub */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
-        <div className="xl:col-span-2 card p-8 h-[450px] flex flex-col">
-          <div className="flex justify-between items-center mb-8">
-            <div>
-              <h3 className="text-lg font-bold">Email Performance</h3>
-              <p className="text-text-muted text-xs mt-1">Daily email sending volume analytics</p>
-            </div>
+        <div className="xl:col-span-2 flex flex-col gap-6">
+          <div className="flex justify-between items-center">
+            <h3 className="text-xl font-bold font-heading">Connected Projects</h3>
+            <Link href="/dashboard/apps/new" className="btn-ultra btn-ultra-primary py-2 px-4 text-xs">
+              <Plus className="w-4 h-4 mr-2" /> Connect New
+            </Link>
           </div>
-          <div className="flex-1 w-full">
-            <Line data={chartData} options={chartOptions} />
-          </div>
-        </div>
-
-        <div className="card p-8 flex flex-col">
-          <h3 className="text-lg font-bold mb-6">Recent Activities</h3>
-          <div className="space-y-6">
-            {activities.length > 0 ? activities.map((activity, i) => (
-              <div key={i} className="flex items-center gap-4 group">
-                <div className={`w-2 h-2 rounded-full ${
-                  activity.status === 'Received' ? 'bg-emerald-400' : 
-                  activity.status === 'Processing' ? 'bg-amber-400' : 'bg-red-500'
-                }`} />
-                <div className="flex-1">
-                  <p className="text-sm font-medium text-white">{activity.target}</p>
-                  <p className="text-xs text-text-muted">{activity.type} &bull; {activity.status}</p>
+          
+          <div className="grid sm:grid-cols-2 gap-6">
+            {appsList.length > 0 ? appsList.map((app, i) => (
+              <motion.div 
+                key={i}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.1 }}
+                className="card-beast-v2 p-6 glass-ultra border-white/10 hover:border-primary/50 transition-all flex flex-col group"
+              >
+                <div className="flex justify-between items-start mb-6">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-gradient-to-br from-indigo-500/20 to-purple-500/20 rounded-xl flex items-center justify-center border border-white/5 shadow-inner">
+                      <Globe className="text-indigo-400 w-5 h-5" />
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-white text-lg leading-none mb-1">{app.name}</h4>
+                      <a href={app.domain} target="_blank" rel="noreferrer" className="text-xs text-indigo-400 hover:underline inline-flex items-center gap-1">
+                        {app.domain.replace('https://', '')} <ArrowUpRight className="w-3 h-3" />
+                      </a>
+                    </div>
+                  </div>
+                  <div className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_10px_#10b981] animate-pulse" />
                 </div>
-                <button className="opacity-0 group-hover:opacity-100 transition-opacity">
-                  <ChevronRight className="w-4 h-4 text-text-muted" />
-                </button>
-              </div>
+
+                <div className="mt-auto space-y-4">
+                  <div className="bg-slate-950/50 p-3 rounded-xl border border-white/5 flex items-center justify-between">
+                    <div>
+                      <p className="text-[9px] uppercase tracking-widest text-slate-500 font-bold mb-1">API Key</p>
+                      <code className="text-emerald-400 text-xs font-mono">{app.apiKey}</code>
+                    </div>
+                    <button 
+                      onClick={() => copyToClipboard(app.apiKey)}
+                      className="text-[10px] font-bold text-slate-400 hover:text-white px-3 py-1.5 bg-white/5 hover:bg-white/10 rounded-md transition-colors"
+                    >
+                      {copiedKey === app.apiKey ? 'COPIED!' : 'COPY'}
+                    </button>
+                  </div>
+                  
+                  <div className="flex items-center justify-between pt-2 border-t border-white/5">
+                    <div className="flex gap-4">
+                      <div className="text-xs">
+                        <span className="text-white font-bold">{workflows.filter((w: any) => w.appId === app.id).length}</span>
+                        <span className="text-slate-500 ml-1">Automations</span>
+                      </div>
+                    </div>
+                    <button className="text-xs font-bold text-primary hover:text-indigo-300 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      Insights <ArrowRight className="w-3 h-3" />
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
             )) : (
-              <p className="text-xs text-text-muted italic">No recent activities found.</p>
+              <div className="col-span-2 p-12 text-center card-beast-v2 glass-ultra border-dashed border-white/10">
+                <Globe className="w-12 h-12 text-slate-600 mx-auto mb-4" />
+                <p className="text-slate-400 text-sm">No connected projects found.</p>
+              </div>
             )}
           </div>
-          <Link href="/dashboard/analytics" className="mt-auto w-full py-3 rounded-xl bg-white/5 border border-white/10 text-xs font-semibold text-text-muted hover:text-white hover:bg-white/10 transition-all text-center block">
+        </div>
+
+        <div className="card-beast-v2 p-8 flex flex-col glass-ultra border-white/5">
+          <div className="flex justify-between items-center mb-8">
+            <h3 className="text-lg font-bold font-heading">Global Signals</h3>
+            <span className="px-2 py-1 bg-emerald-500/10 text-emerald-400 text-[10px] font-bold uppercase rounded-md border border-emerald-500/20 tracking-widest">Live</span>
+          </div>
+          <div className="space-y-6">
+            {activities.length > 0 ? activities.map((activity, i) => (
+              <div key={i} className="flex items-start gap-4 group">
+                <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center flex-shrink-0 border border-white/10 mt-1">
+                  <Activity className="w-4 h-4 text-emerald-400" />
+                </div>
+                <div className="flex-1">
+                  <p className="text-sm font-bold text-white mb-0.5">{activity.target}</p>
+                  <p className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">
+                    <span className="text-indigo-400">{activity.projectName || 'System'}</span> &bull; {activity.time}
+                  </p>
+                </div>
+              </div>
+            )) : (
+              <div className="text-center py-10">
+                <p className="text-xs text-text-muted italic">Awaiting incoming signals...</p>
+              </div>
+            )}
+          </div>
+          <Link href="/dashboard/analytics" className="mt-auto w-full py-4 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-slate-400 hover:text-white hover:bg-white/10 transition-all text-center block uppercase tracking-widest">
             View All Logs
           </Link>
-        </div>
-      </div>
-
-      {/* Active Automations */}
-      <div className="card overflow-hidden">
-        <div className="p-8 border-b border-white/5 flex justify-between items-center">
-          <h3 className="text-lg font-bold">Active Automations</h3>
-          <Link href="/dashboard/automations" className="text-primary text-xs font-bold hover:underline">Manage All</Link>
-        </div>
-        <div className="divide-y divide-white/5">
-          {workflows.length > 0 ? workflows.map((app, i) => (
-            <div key={i} className="p-6 flex items-center justify-between hover:bg-white/[0.02] transition-colors">
-              <div className="flex items-center gap-4">
-                <div className="w-10 h-10 bg-indigo-500/10 rounded-xl flex items-center justify-center border border-indigo-500/20">
-                  <Zap className="w-5 h-5 text-indigo-400" />
-                </div>
-                <div>
-                  <h4 className="font-semibold">{app.name}</h4>
-                  <p className="text-xs text-text-muted">Triggered by: {app.triggerEvent}</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-12">
-                <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full bg-emerald-400" />
-                  <span className="text-xs font-medium">Active</span>
-                </div>
-                <button className="p-2 hover:bg-white/5 rounded-lg transition-colors">
-                  <MoreHorizontal className="w-4 h-4 text-text-muted" />
-                </button>
-              </div>
-            </div>
-          )) : (
-            <div className="p-12 text-center">
-               <p className="text-sm text-text-muted italic">No active automations. Create your first one to get started!</p>
-            </div>
-          )}
         </div>
       </div>
     </div>

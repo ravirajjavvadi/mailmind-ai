@@ -130,7 +130,7 @@ export async function registerApp(name: string, domain: string) {
     return { success: true, app, apiKey };
   } catch (err: any) {
     console.error("registerApp Error:", err);
-    return { success: false, error: err.message || "Unknown database error" };
+    return { success: false, error: `${err.message} | Code: ${err.code} | Detail: ${err.detail}` };
   }
 }
 
