@@ -33,7 +33,7 @@ export async function getDashboardStats() {
           </div>
 
           <div style="background-color: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.05); padding: 30px; border-radius: 16px; margin-bottom: 30px;">
-            <h2 style="font-size: 20px; color: #ffffff; margin-top: 0;">Welcome to the Future, ${session.user.name.split(' ')[0]}!</h2>
+            <h2 style="color: #fff; font-size: 24px; margin-top: 0;">Welcome to the Future, ${(session.user.name || 'Visionary').split(' ')[0]}!</h2>
             <p style="color: #cbd5e1; line-height: 1.6;">You've just unlocked <b>Beast Mode</b> for your business communications. MailMind AI is the world's first orchestrator built for the invisible automation of high-impact interactions.</p>
             
             <h3 style="color: #6366f1; font-size: 16px; margin-top: 25px;">What we offer:</h3>
