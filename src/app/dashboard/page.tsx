@@ -49,6 +49,9 @@ export default function DashboardOverview() {
   const [activities, setActivities] = useState<any[]>([]);
   const [appsList, setAppsList] = useState<any[]>([]);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [workflows, setWorkflows] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [onboarding, setOnboarding] = useState(false);
 
   useEffect(() => {
     async function fetchData() {
