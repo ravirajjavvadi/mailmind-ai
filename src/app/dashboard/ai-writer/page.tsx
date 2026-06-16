@@ -2,14 +2,18 @@
 
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Sparkles, Send, Copy, Loader2, Wand2 } from 'lucide-react';
+import { Sparkles, Send, Copy, Loader2, Wand2, Save } from 'lucide-react';
 import { generateAIContent } from '../actions';
+import { createTemplate } from '../templates/actions';
+import { useRouter } from 'next/navigation';
 
 export default function AIWriterPage() {
   const [prompt, setPrompt] = useState('');
   const [context, setContext] = useState('');
   const [result, setResult] = useState('');
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const router = useRouter();
 
   const handleGenerate = async () => {
     if (!prompt) return;
@@ -22,6 +26,26 @@ export default function AIWriterPage() {
       alert("AI took a coffee break. Please try again.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSaveTemplate = async () => {
+    if (!result) return;
+    const name = window.prompt("Enter a name for this Template (e.g. 'Offer Letter'):");
+    if (!name) return;
+    const subject = window.prompt("Enter a default Subject Line:");
+    if (!subject) return;
+
+    setSaving(true);
+    try {
+      await createTemplate(name, subject, result);
+      alert("Template saved successfully!");
+      router.push('/dashboard/templates');
+    } catch (err) {
+      console.error(err);
+      alert("Failed to save template.");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -95,12 +119,22 @@ export default function AIWriterPage() {
             >
               <div className="flex items-center justify-between mb-6 pb-6 border-b border-white/5">
                 <span className="text-xs font-bold text-primary uppercase tracking-widest">Protocol Output</span>
-                <button 
-                  onClick={() => navigator.clipboard.writeText(result)}
-                  className="p-2 hover:bg-white/10 rounded-lg text-slate-400 transition-colors"
-                >
-                  <Copy className="w-4 h-4" />
-                </button>
+                <div className="flex gap-2">
+                  <button 
+                    onClick={handleSaveTemplate}
+                    disabled={saving}
+                    className="px-3 py-1.5 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition-colors flex items-center gap-2 text-xs font-bold"
+                  >
+                    {saving ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
+                    Save as Template
+                  </button>
+                  <button 
+                    onClick={() => navigator.clipboard.writeText(result)}
+                    className="p-1.5 hover:bg-white/10 rounded-lg text-slate-400 transition-colors"
+                  >
+                    <Copy className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
               <div className="flex-1 whitespace-pre-wrap text-slate-300 text-sm leading-relaxed font-sans italic">
                 {result}
