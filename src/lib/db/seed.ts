@@ -7,6 +7,7 @@ async function seed() {
 
   // 1. Create a Test User
   const [user] = await db.insert(users).values({
+    id: uuidv4(),
     email: "test@mailmind.ai",
     name: "Test User",
   }).returning();

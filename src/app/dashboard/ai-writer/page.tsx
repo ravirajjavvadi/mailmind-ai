@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { motion } from 'framer-motion';
 import { Sparkles, Send, Copy, Loader2, Wand2 } from 'lucide-react';
 import { generateAIContent } from '../actions';
 
