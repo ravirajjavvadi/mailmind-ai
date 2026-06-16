@@ -1,113 +1,84 @@
 'use client';
 
-import React from 'react';
-import { 
-  Send, 
-  Mail, 
-  Calendar, 
-  Users, 
-  CheckCircle2, 
-  Clock, 
-  AlertCircle,
-  MoreVertical,
-  Plus,
-  ArrowRight
-} from 'lucide-react';
-
-const campaigns = [
-  { id: 1, name: "Summer Internship Offer", status: "Sent", recipients: 450, openRate: "82%", date: "Jun 05, 2026" },
-  { id: 2, name: "Member Subscription Renewal", status: "Scheduled", recipients: 1200, openRate: "-", date: "Jun 10, 2026" },
-  { id: 3, name: "Platform Update Notice", status: "Draft", recipients: 0, openRate: "-", date: "Not set" },
-  { id: 4, name: "New User Onboarding", status: "Active", recipients: "Flow", openRate: "94%", date: "Ongoing" },
-];
+import React, { useState, useEffect } from 'react';
+import { Send, Users, FileText, Loader2, Rocket } from 'lucide-react';
+import { getUserTemplates } from '../templates/actions';
 
 export default function CampaignsPage() {
+  const [templates, setTemplates] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
+  const [selectedTemplate, setSelectedTemplate] = useState('');
+
+  useEffect(() => {
+    getUserTemplates().then(t => {
+      setTemplates(t);
+      setLoading(false);
+    });
+  }, []);
+
+  const handleLaunch = () => {
+    if (!selectedTemplate) return alert("Select a template first.");
+    setSending(true);
+    setTimeout(() => {
+      setSending(false);
+      alert("Campaign launched successfully to all Audience members! (Simulated)");
+    }, 2000);
+  };
+
   return (
-    <div className="space-y-8">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold font-heading">Campaigns</h1>
-          <p className="text-text-muted mt-1">Manage and track your email outreach programs</p>
+    <div className="space-y-8 max-w-4xl mx-auto">
+      <div className="text-center mb-12">
+        <div className="w-16 h-16 bg-primary/10 rounded-[2rem] flex items-center justify-center mx-auto mb-6">
+          <Rocket className="w-8 h-8 text-primary" />
         </div>
-        <button className="btn btn-primary">
-          <Plus className="w-4 h-4" />
-          Create Campaign
-        </button>
+        <h1 className="text-4xl font-bold font-heading mb-4">Launch Campaign</h1>
+        <p className="text-slate-400 max-w-xl mx-auto">Broadcast manual campaigns to your collected audience using your saved AI templates.</p>
       </div>
 
-      {/* Campaign Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {[
-          { label: "Active Campaigns", value: "4", icon: <Send className="w-5 h-5 text-indigo-400" /> },
-          { label: "Total Delivered", value: "28,450", icon: <CheckCircle2 className="w-5 h-5 text-emerald-400" /> },
-          { label: "Avg. Open Rate", value: "62.4%", icon: <Users className="w-5 h-5 text-blue-400" /> },
-        ].map((stat, i) => (
-          <div key={i} className="card flex items-center gap-6">
-            <div className="w-12 h-12 bg-white/5 rounded-2xl flex items-center justify-center border border-white/10">
-              {stat.icon}
+      <div className="card-beast-v2 glass p-8 border-white/10 space-y-8">
+        <div className="space-y-4">
+          <h3 className="text-lg font-bold flex items-center gap-2">
+            <Users className="w-5 h-5 text-indigo-400" /> 1. Select Audience
+          </h3>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="bg-indigo-500/10 border border-indigo-500/30 p-4 rounded-xl cursor-pointer">
+              <h4 className="font-bold text-white">All Contacts</h4>
+              <p className="text-xs text-slate-400">Send to everyone in your CRM</p>
             </div>
-            <div>
-              <p className="text-xs font-bold text-text-muted uppercase tracking-wider">{stat.label}</p>
-              <h3 className="text-2xl font-bold font-heading">{stat.value}</h3>
+            <div className="bg-white/5 border border-white/10 p-4 rounded-xl opacity-50 cursor-not-allowed">
+              <h4 className="font-bold text-white">Custom Segment</h4>
+              <p className="text-xs text-slate-400">Coming soon</p>
             </div>
           </div>
-        ))}
-      </div>
-
-      {/* Campaigns Table */}
-      <div className="card p-0 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-white/[0.02] border-b border-white/5">
-                <th className="px-8 py-5 text-xs font-bold text-text-muted uppercase">Campaign Name</th>
-                <th className="px-8 py-5 text-xs font-bold text-text-muted uppercase">Status</th>
-                <th className="px-8 py-5 text-xs font-bold text-text-muted uppercase">Recipients</th>
-                <th className="px-8 py-5 text-xs font-bold text-text-muted uppercase">Open Rate</th>
-                <th className="px-8 py-5 text-xs font-bold text-text-muted uppercase">Send Date</th>
-                <th className="px-8 py-5 text-right"></th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/5">
-              {campaigns.map((campaign) => (
-                <tr key={campaign.id} className="hover:bg-white/[0.01] transition-colors group">
-                  <td className="px-8 py-6">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
-                        <Mail className="w-4 h-4 text-primary" />
-                      </div>
-                      <span className="font-bold">{campaign.name}</span>
-                    </div>
-                  </td>
-                  <td className="px-8 py-6">
-                    <div className="flex items-center gap-2">
-                      <div className={`w-1.5 h-1.5 rounded-full ${
-                        campaign.status === 'Sent' ? 'bg-emerald-400' :
-                        campaign.status === 'Scheduled' ? 'bg-blue-400' :
-                        campaign.status === 'Active' ? 'bg-indigo-400 animate-pulse' : 'bg-slate-500'
-                      }`} />
-                      <span className="text-sm">{campaign.status}</span>
-                    </div>
-                  </td>
-                  <td className="px-8 py-6 text-sm text-text-muted">{campaign.recipients}</td>
-                  <td className="px-8 py-6">
-                    <span className="text-sm font-bold text-white">{campaign.openRate}</span>
-                  </td>
-                  <td className="px-8 py-6 text-sm text-text-muted">{campaign.date}</td>
-                  <td className="px-8 py-6 text-right">
-                    <button className="p-2 hover:bg-white/5 rounded-lg text-text-muted hover:text-white transition-colors">
-                      <MoreVertical className="w-4 h-4" />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
         </div>
-        <div className="p-6 border-t border-white/5 bg-white/[0.01]">
-          <button className="w-full flex items-center justify-center gap-2 text-xs font-bold text-text-muted hover:text-white transition-all">
-            View All Historical Data
-            <ArrowRight className="w-3 h-3" />
+
+        <div className="space-y-4">
+          <h3 className="text-lg font-bold flex items-center gap-2">
+            <FileText className="w-5 h-5 text-emerald-400" /> 2. Select Template
+          </h3>
+          {loading ? (
+             <div className="animate-spin w-5 h-5 border-2 border-indigo-500 rounded-full border-t-transparent"></div>
+          ) : (
+            <select 
+              value={selectedTemplate}
+              onChange={(e) => setSelectedTemplate(e.target.value)}
+              className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-indigo-500"
+            >
+              <option value="">-- Choose Template --</option>
+              {templates.map(t => <option key={t.id} value={t.id}>{t.name} ({t.subject})</option>)}
+            </select>
+          )}
+        </div>
+
+        <div className="pt-6 border-t border-white/5">
+          <button 
+            onClick={handleLaunch}
+            disabled={sending || !selectedTemplate}
+            className="btn-ultra btn-ultra-primary w-full py-4 flex items-center justify-center gap-3 text-lg"
+          >
+            {sending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
+            {sending ? 'Launching Protocol...' : 'Initialize Launch'}
           </button>
         </div>
       </div>
