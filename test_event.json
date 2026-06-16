@@ -1,0 +1,8 @@
+{
+  "name": "STUDENT_INACTIVE",
+  "data": {
+    "student_id": "ravi_01",
+    "days": 5,
+    "email": "ravi_test@gmail.com"
+  }
+}
