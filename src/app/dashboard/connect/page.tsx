@@ -71,7 +71,7 @@ export default function ConnectionGuidePage() {
                 <span className="text-emerald-400 font-bold font-heading tracking-widest text-xs uppercase">Step 03</span>
                 <h2 className="text-2xl font-bold">Configure Workflows</h2>
               </div>
-              <p className="text-text-muted mb-4">Define what happens when an event is received. Example: &ldquo;When a user stays on the Pricing page for > 30s, send them an AI-personalized discount.&rdquo;</p>
+              <p className="text-text-muted mb-4">Define what happens. <span className="italic">&ldquo;When a user stays on the Pricing page for &gt; 30s, send them an AI-personalized discount.&rdquo;</span></p>
               <Link href="/dashboard/automations" className="text-emerald-400 hover:underline flex items-center gap-2 font-medium">
                 Design your automation <Terminal className="w-4 h-4" />
               </Link>
