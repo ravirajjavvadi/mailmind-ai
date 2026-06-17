@@ -9,7 +9,7 @@ export const users = pgTable("user", {
   email: text("email").notNull(),
   emailVerified: timestamp("emailVerified", { mode: "date" }),
   image: text("image"),
-  // SMTP Configuration for dynamic sending
+  // Deprecated Global SMTP Configuration
   smtpHost: text("smtp_host"),
   smtpPort: integer("smtp_port"),
   smtpUser: text("smtp_user"),
@@ -66,6 +66,12 @@ export const apps = pgTable("apps", {
   domain: text("domain").notNull(),
   apiKey: text("api_key").notNull().unique(), // Format: mm_live_xxxx
   createdAt: timestamp("created_at").defaultNow().notNull(),
+  
+  // Per-Project SMTP Configuration
+  smtpHost: text("smtp_host"),
+  smtpPort: integer("smtp_port"),
+  smtpUser: text("smtp_user"),
+  smtpPass: text("smtp_pass"),
 });
 
 export const appsRelations = relations(apps, ({ many }) => ({

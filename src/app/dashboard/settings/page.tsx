@@ -22,6 +22,8 @@ export default function SettingsPage() {
   const [testStatus, setTestStatus] = useState<'idle' | 'testing' | 'success' | 'error'>('idle');
   const [apps, setApps] = useState<any[]>([]);
   const [showKey, setShowKey] = useState<Record<string, boolean>>({});
+  const [selectedAppId, setSelectedAppId] = useState<string>('');
+  const [copyFromAppId, setCopyFromAppId] = useState<string>('');
   
   const [formData, setFormData] = useState({
     smtpHost: '',
@@ -34,8 +36,17 @@ export default function SettingsPage() {
     async function fetchData() {
       const appData = await getUserApps();
       setApps(appData);
+      if (appData.length > 0) {
+        setSelectedAppId(appData[0].id);
+      }
+    }
+    fetchData();
+  }, []);
 
-      const config = await getSmtpConfig();
+  useEffect(() => {
+    async function fetchSmtp() {
+      if (!selectedAppId) return;
+      const config = await getSmtpConfig(selectedAppId);
       if (config && config.smtpHost) {
         setFormData({
           smtpHost: config.smtpHost,
@@ -43,16 +54,35 @@ export default function SettingsPage() {
           smtpUser: config.smtpUser || '',
           smtpPass: config.smtpPass || ''
         });
+      } else {
+        setFormData({ smtpHost: '', smtpPort: 587, smtpUser: '', smtpPass: '' });
       }
     }
-    fetchData();
-  }, []);
+    fetchSmtp();
+  }, [selectedAppId]);
+
+  const handleCopyFrom = async () => {
+    if (!copyFromAppId) return;
+    const config = await getSmtpConfig(copyFromAppId);
+    if (config && config.smtpHost) {
+      setFormData({
+        smtpHost: config.smtpHost,
+        smtpPort: config.smtpPort || 587,
+        smtpUser: config.smtpUser || '',
+        smtpPass: config.smtpPass || ''
+      });
+      alert("Credentials copied! Click Save to apply.");
+    } else {
+      alert("No SMTP credentials found for that project.");
+    }
+  };
 
   const handleSave = async () => {
+    if (!selectedAppId) return alert("Please select a project first.");
     setIsSaving(true);
     try {
-      await saveSmtpConfig(formData);
-      alert("SMTP Configuration saved securely.");
+      await saveSmtpConfig(selectedAppId, formData);
+      alert("SMTP Configuration saved securely for this project.");
     } catch (err) {
       console.error(err);
       alert("Failed to save settings.");
@@ -147,13 +177,55 @@ export default function SettingsPage() {
             <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-400 to-indigo-500" />
             <h3 className="text-lg font-bold flex items-center gap-2">
                <Shield className="text-emerald-400 w-5 h-5" /> 
-               Email Provider (SMTP)
+               Per-Project Email Provider (SMTP)
             </h3>
             <p className="text-sm text-text-muted">
-              MailMind AI uses these credentials to automatically send personalized emails under your identity.
+              Configure which email server MailMind AI should use for each project.
             </p>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {apps.length === 0 ? (
+              <p className="text-sm text-yellow-500 bg-yellow-500/10 p-4 rounded-xl border border-yellow-500/20">
+                You must connect a project before configuring SMTP.
+              </p>
+            ) : (
+              <>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-900/50 p-4 rounded-xl border border-white/5">
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-text-muted uppercase">Select Project</label>
+                    <select 
+                      value={selectedAppId}
+                      onChange={(e) => setSelectedAppId(e.target.value)}
+                      className="w-full bg-slate-950 border border-white/10 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500/40"
+                    >
+                      {apps.map(app => (
+                        <option key={app.id} value={app.id}>{app.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-emerald-400 uppercase">⚡ Smart Copy</label>
+                    <div className="flex gap-2">
+                      <select 
+                        value={copyFromAppId}
+                        onChange={(e) => setCopyFromAppId(e.target.value)}
+                        className="flex-1 bg-slate-950 border border-white/10 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500/40"
+                      >
+                        <option value="">Copy from project...</option>
+                        {apps.filter(app => app.id !== selectedAppId).map(app => (
+                          <option key={app.id} value={app.id}>{app.name}</option>
+                        ))}
+                      </select>
+                      <button 
+                        onClick={handleCopyFrom}
+                        className="bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 px-4 py-2 rounded-xl text-sm transition-colors border border-emerald-500/30"
+                      >
+                        Copy
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <label className="text-xs font-bold text-text-muted uppercase">Host</label>
                 <div className="relative">
@@ -227,17 +299,18 @@ export default function SettingsPage() {
                   </div>
                 )}
               </div>
-              
               <button 
                 onClick={handleSave}
-                className="btn-ultra btn-ultra-primary px-8 py-3 flex items-center gap-2 shadow-[0_0_15px_rgba(16,185,129,0.3)] hover:shadow-[0_0_25px_rgba(16,185,129,0.5)]"
+                disabled={isSaving}
+                className="flex-1 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
               >
                 {isSaving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                {isSaving ? 'Saving...' : 'Save Config'}
+                {isSaving ? 'Saving...' : 'Save Configuration'}
               </button>
             </div>
+              </>
+            )}
           </div>
-
         </div>
       </div>
     </div>

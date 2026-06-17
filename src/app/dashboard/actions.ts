@@ -2,7 +2,7 @@
 
 import { db } from "@/lib/db";
 import { apps, events, workflows, emailLogs, users } from "@/lib/db/schema";
-import { eq, desc, count } from "drizzle-orm";
+import { eq, desc, count, and } from "drizzle-orm";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { sendEmail } from "@/lib/email";
@@ -16,7 +16,8 @@ export async function getDashboardStats() {
 
   const [allEvents] = await db.select({ value: count() }).from(events).where(eq(events.userId, session.user.id));
   const [allWorkflows] = await db.select({ value: count() }).from(workflows).where(eq(workflows.userId, session.user.id));
-  const [failed] = await db.select({ value: count() }).from(emailLogs).where(eq(emailLogs.userId, session.user.id));
+  const [totalSentQuery] = await db.select({ value: count() }).from(emailLogs).where(and(eq(emailLogs.userId, session.user.id), eq(emailLogs.status, "sent")));
+  const [failedQuery] = await db.select({ value: count() }).from(emailLogs).where(and(eq(emailLogs.userId, session.user.id), eq(emailLogs.status, "failed")));
   const [userApps] = await db.select({ value: count() }).from(apps).where(eq(apps.userId, session.user.id));
 
   // Trigger high-fidelity welcome email if no apps exist (first entry)
@@ -70,10 +71,10 @@ export async function getDashboardStats() {
   }
   
   return {
-    totalSent: allEvents.value.toString(),
+    totalSent: totalSentQuery.value.toString(),
     totalEvents: allEvents.value.toString(),
     activeWorkflows: allWorkflows.value.toString(),
-    failedEmails: failed.value.toString(),
+    failedEmails: failedQuery.value.toString(),
     appCount: Number(userApps.value)
   };
 }
@@ -149,32 +150,32 @@ export async function generateAIContent(prompt: string, context: string) {
   return completion.choices[0].message.content;
 }
 
-export async function saveSmtpConfig(data: { smtpHost: string, smtpPort: number, smtpUser: string, smtpPass: string }) {
+export async function saveSmtpConfig(appId: string, data: { smtpHost: string, smtpPort: number, smtpUser: string, smtpPass: string }) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) throw new Error("Unauthorized");
 
-  await db.update(users)
+  await db.update(apps)
     .set({
       smtpHost: data.smtpHost,
       smtpPort: data.smtpPort,
       smtpUser: data.smtpUser,
       smtpPass: data.smtpPass,
     })
-    .where(eq(users.id, session.user.id));
+    .where(and(eq(apps.id, appId), eq(apps.userId, session.user.id)));
 
   return { success: true };
 }
 
-export async function getSmtpConfig() {
+export async function getSmtpConfig(appId: string) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) return null;
 
-  const [user] = await db.select({
-    smtpHost: users.smtpHost,
-    smtpPort: users.smtpPort,
-    smtpUser: users.smtpUser,
-    smtpPass: users.smtpPass,
-  }).from(users).where(eq(users.id, session.user.id));
+  const [app] = await db.select({
+    smtpHost: apps.smtpHost,
+    smtpPort: apps.smtpPort,
+    smtpUser: apps.smtpUser,
+    smtpPass: apps.smtpPass,
+  }).from(apps).where(and(eq(apps.id, appId), eq(apps.userId, session.user.id)));
 
-  return user;
+  return app || null;
 }

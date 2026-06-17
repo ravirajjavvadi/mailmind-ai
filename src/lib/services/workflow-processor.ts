@@ -19,18 +19,18 @@ export async function processWorkflow(event: typeof events.$inferSelect) {
     const [client] = await db.select().from(users).where(eq(users.id, event.userId));
     const [app] = await db.select().from(apps).where(eq(apps.id, event.appId));
 
-    if (!client.smtpHost || !client.smtpUser || !client.smtpPass) {
-      console.log(`[MailMind] Client ${client.name} has not configured SMTP credentials. Skipping email delivery.`);
+    if (!app.smtpHost || !app.smtpUser || !app.smtpPass) {
+      console.log(`[MailMind] Project ${app.name} has not configured SMTP credentials. Skipping email delivery.`);
       return;
     }
 
-    // Initialize custom Nodemailer transport for this specific client
+    // Initialize custom Nodemailer transport for this specific project
     const transporter = nodemailer.createTransport({
-      host: client.smtpHost,
-      port: client.smtpPort || 587,
+      host: app.smtpHost,
+      port: app.smtpPort || 587,
       auth: {
-        user: client.smtpUser,
-        pass: client.smtpPass,
+        user: app.smtpUser,
+        pass: app.smtpPass,
       },
     });
 
@@ -110,9 +110,9 @@ export async function processWorkflow(event: typeof events.$inferSelect) {
         finalHtml = response.body;
       }
 
-      // 4. Send Email using Client's SMTP
+      // 4. Send Email using Project's SMTP
       await transporter.sendMail({
-        from: `"${app.name}" <${client.smtpUser}>`,
+        from: `"${app.name}" <${app.smtpUser}>`,
         to: recipient,
         subject: finalSubject,
         html: finalHtml, // Send as HTML!
@@ -128,7 +128,7 @@ export async function processWorkflow(event: typeof events.$inferSelect) {
         status: "sent",
       });
 
-      console.log(`[MailMind] Invisible Automation Success: Email sent to ${recipient} via ${client.smtpUser}`);
+      console.log(`[MailMind] Invisible Automation Success: Email sent to ${recipient} via ${app.smtpUser}`);
     }
   } catch (error) {
     console.error("[MailMind] Workflow Error:", error);
