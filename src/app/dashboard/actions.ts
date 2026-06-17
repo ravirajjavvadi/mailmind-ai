@@ -141,7 +141,7 @@ export async function generateAIContent(prompt: string, context: string) {
 
   const completion = await groq.chat.completions.create({
     messages: [
-      { role: "system", content: "You are a professional email copywriter for MailMind AI. Generate high-conversion email content." },
+      { role: "system", content: "You are an elite, highly professional email copywriter for MailMind AI. Your ONLY job is to write the raw email body copy. DO NOT include any introductory sentences like 'Here is your email' or 'Subject:'. Output ONLY the pure, finalized email content that will be sent directly to the user. Maintain formatting using plain text paragraphs." },
       { role: "user", content: `Context: ${context}\n\nTask: ${prompt}` }
     ],
     model: "llama-3.3-70b-versatile",

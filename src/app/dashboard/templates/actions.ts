@@ -39,3 +39,15 @@ export async function createTemplate(name: string, subject: string, htmlContent:
 
   return template;
 }
+
+export async function updateTemplate(id: string, name: string, subject: string, htmlContent: string) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) throw new Error("Unauthorized");
+
+  const [template] = await db.update(templates)
+    .set({ name, subject, htmlContent })
+    .where(eq(templates.id, id))
+    .returning();
+
+  return template;
+}

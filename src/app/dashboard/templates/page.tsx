@@ -3,13 +3,15 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { FileText, Plus, Edit, Trash2, Sparkles, Eye, X } from 'lucide-react';
-import { getUserTemplates, deleteTemplate } from './actions';
+import { getUserTemplates, deleteTemplate, updateTemplate } from './actions';
 import Link from 'next/link';
 
 export default function TemplatesPage() {
   const [templates, setTemplates] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [previewTemplate, setPreviewTemplate] = useState<any | null>(null);
+  const [editingTemplate, setEditingTemplate] = useState<any | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     async function fetchTemplates() {
@@ -87,7 +89,10 @@ export default function TemplatesPage() {
                   >
                     <Eye className="w-4 h-4" />
                   </button>
-                  <button className="p-2 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition-colors">
+                  <button 
+                    onClick={() => setEditingTemplate(template)}
+                    className="p-2 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition-colors"
+                  >
                     <Edit className="w-4 h-4" />
                   </button>
                   <button 
@@ -139,12 +144,91 @@ export default function TemplatesPage() {
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto bg-white/5 p-8 relative">
-              <div className="bg-white rounded-lg shadow-xl overflow-hidden mx-auto max-w-[600px] min-h-[400px]">
-                {/* We use an iframe-like rendering or just dangerouslySetInnerHTML. 
-                    Since the templates might have dark backgrounds, we just inject it directly. */}
-                <div dangerouslySetInnerHTML={{ __html: previewTemplate.htmlContent }} />
+            <div className="flex-1 bg-slate-900 p-0 relative">
+                <iframe 
+                  srcDoc={previewTemplate.htmlContent}
+                  className="w-full h-full min-h-[600px] border-none bg-white"
+                  title="Template Preview"
+                />
+            </div>
+          </motion.div>
+        </div>
+      )}
+
+      {/* Edit Modal */}
+      {editingTemplate && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+          <motion.div 
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="bg-slate-900 border border-white/10 rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col shadow-2xl"
+          >
+            <div className="flex items-center justify-between p-4 border-b border-white/10 bg-slate-950">
+              <h3 className="font-bold text-white flex items-center gap-2"><Edit className="w-4 h-4 text-primary" /> Edit Template</h3>
+              <button 
+                onClick={() => setEditingTemplate(null)}
+                className="p-2 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            
+            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2 block">Template Name</label>
+                  <input 
+                    type="text" 
+                    value={editingTemplate.name}
+                    onChange={(e) => setEditingTemplate({...editingTemplate, name: e.target.value})}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2 block">Default Subject</label>
+                  <input 
+                    type="text" 
+                    value={editingTemplate.subject}
+                    onChange={(e) => setEditingTemplate({...editingTemplate, subject: e.target.value})}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+                  />
+                </div>
               </div>
+              <div>
+                <label className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2 block">Raw HTML Content</label>
+                <textarea 
+                  value={editingTemplate.htmlContent}
+                  onChange={(e) => setEditingTemplate({...editingTemplate, htmlContent: e.target.value})}
+                  className="w-full h-64 bg-slate-950 border border-white/10 rounded-xl px-4 py-3 text-xs font-mono text-slate-300 focus:outline-none focus:ring-2 focus:ring-primary/50 resize-y"
+                />
+              </div>
+            </div>
+
+            <div className="p-4 border-t border-white/10 bg-slate-950 flex justify-end gap-3">
+              <button 
+                onClick={() => setEditingTemplate(null)}
+                className="px-6 py-2 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-white/5 transition-colors"
+              >
+                Cancel
+              </button>
+              <button 
+                disabled={isSaving}
+                onClick={async () => {
+                  setIsSaving(true);
+                  try {
+                    const updated = await updateTemplate(editingTemplate.id, editingTemplate.name, editingTemplate.subject, editingTemplate.htmlContent);
+                    setTemplates(templates.map(t => t.id === updated.id ? updated : t));
+                    setEditingTemplate(null);
+                  } catch (e) {
+                    alert("Failed to save changes.");
+                  } finally {
+                    setIsSaving(false);
+                  }
+                }}
+                className="btn-ultra btn-ultra-primary px-8 py-2 text-sm flex items-center gap-2"
+              >
+                {isSaving ? "Saving..." : "Save Changes"}
+              </button>
             </div>
           </motion.div>
         </div>

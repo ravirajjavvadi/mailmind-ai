@@ -22,7 +22,7 @@ export const EMAIL_THEMES: EmailTheme[] = [
 
         <div style="background-color: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.05); padding: 30px; border-radius: 16px; margin-bottom: 30px;">
           <div style="color: #cbd5e1; line-height: 1.6; font-size: 15px; white-space: pre-wrap;">
-            ${content}
+            ${content.replace(/\n/g, '<br />')}
           </div>
         </div>
 
@@ -48,7 +48,7 @@ export const EMAIL_THEMES: EmailTheme[] = [
         <h1 style="font-size: 24px; font-weight: 700; color: #111827; margin-bottom: 20px; margin-top: 0;">${appName}</h1>
         
         <div style="color: #4b5563; line-height: 1.6; font-size: 16px; white-space: pre-wrap;">
-          ${content}
+          ${content.replace(/\n/g, '<br />')}
         </div>
 
         <div style="margin-top: 40px; padding-top: 20px; border-top: 1px solid #e5e7eb;">

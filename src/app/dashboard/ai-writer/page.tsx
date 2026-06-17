@@ -15,6 +15,7 @@ export default function AIWriterPage() {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [selectedThemeId, setSelectedThemeId] = useState(EMAIL_THEMES[0].id);
+  const [viewMode, setViewMode] = useState<'preview' | 'edit'>('preview');
   const router = useRouter();
 
   const handleGenerate = async () => {
@@ -138,10 +139,23 @@ export default function AIWriterPage() {
             <motion.div 
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="card-beast-v2 p-8 glass-ultra border-primary/20 bg-primary/[0.01] h-full flex flex-col"
+              className="card-beast-v2 glass-ultra border-primary/20 bg-primary/[0.01] h-full flex flex-col overflow-hidden"
             >
-              <div className="flex items-center justify-between mb-6 pb-6 border-b border-white/5">
-                <span className="text-xs font-bold text-primary uppercase tracking-widest">Protocol Output</span>
+              <div className="flex items-center justify-between p-6 border-b border-white/5 bg-slate-950/50">
+                <div className="flex gap-4">
+                  <button 
+                    onClick={() => setViewMode('preview')}
+                    className={`text-xs font-bold uppercase tracking-widest pb-1 border-b-2 transition-colors ${viewMode === 'preview' ? 'border-primary text-primary' : 'border-transparent text-slate-500 hover:text-slate-300'}`}
+                  >
+                    Live Preview
+                  </button>
+                  <button 
+                    onClick={() => setViewMode('edit')}
+                    className={`text-xs font-bold uppercase tracking-widest pb-1 border-b-2 transition-colors ${viewMode === 'edit' ? 'border-primary text-primary' : 'border-transparent text-slate-500 hover:text-slate-300'}`}
+                  >
+                    Edit Text
+                  </button>
+                </div>
                 <div className="flex gap-2">
                   <button 
                     onClick={handleSaveTemplate}
@@ -159,8 +173,21 @@ export default function AIWriterPage() {
                   </button>
                 </div>
               </div>
-              <div className="flex-1 whitespace-pre-wrap text-slate-300 text-sm leading-relaxed font-sans italic">
-                {result}
+              <div className="flex-1 relative bg-slate-900 overflow-hidden">
+                {viewMode === 'preview' ? (
+                  <iframe 
+                    srcDoc={EMAIL_THEMES.find(t => t.id === selectedThemeId)?.render(result, "MailMind AI", "The Team") || ''}
+                    className="w-full h-full border-none bg-white"
+                    title="Email Preview"
+                  />
+                ) : (
+                  <textarea 
+                    value={result}
+                    onChange={(e) => setResult(e.target.value)}
+                    className="w-full h-full bg-slate-900 text-slate-300 p-6 text-sm leading-relaxed focus:outline-none resize-none font-mono"
+                    placeholder="Edit your AI generated content here..."
+                  />
+                )}
               </div>
             </motion.div>
           ) : (
