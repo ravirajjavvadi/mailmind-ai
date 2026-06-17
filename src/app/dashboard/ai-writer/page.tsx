@@ -6,6 +6,7 @@ import { Sparkles, Send, Copy, Loader2, Wand2, Save } from 'lucide-react';
 import { generateAIContent } from '../actions';
 import { createTemplate } from '../templates/actions';
 import { useRouter } from 'next/navigation';
+import { EMAIL_THEMES } from '@/lib/email-themes';
 
 export default function AIWriterPage() {
   const [prompt, setPrompt] = useState('');
@@ -13,6 +14,7 @@ export default function AIWriterPage() {
   const [result, setResult] = useState('');
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [selectedThemeId, setSelectedThemeId] = useState(EMAIL_THEMES[0].id);
   const router = useRouter();
 
   const handleGenerate = async () => {
@@ -38,7 +40,11 @@ export default function AIWriterPage() {
 
     setSaving(true);
     try {
-      await createTemplate(name, subject, result);
+      // Wrap the AI content in the selected HTML Theme
+      const theme = EMAIL_THEMES.find(t => t.id === selectedThemeId) || EMAIL_THEMES[0];
+      const wrappedHtml = theme.render(result, "MailMind AI", "The Team"); // Provide defaults for the wrapper
+
+      await createTemplate(name, subject, wrappedHtml);
       alert("Template saved successfully!");
       router.push('/dashboard/templates');
     } catch (err) {
@@ -71,6 +77,23 @@ export default function AIWriterPage() {
         <div className="space-y-6">
           <div className="card-beast-v2 p-8 glass border-white/10 bg-white/[0.02]">
             <div className="space-y-6">
+              
+              <div className="space-y-2">
+                <label className="text-sm font-bold text-slate-400 uppercase tracking-widest text-[10px]">Select Visual Theme</label>
+                <select 
+                  value={selectedThemeId}
+                  onChange={(e) => setSelectedThemeId(e.target.value)}
+                  className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-indigo-500"
+                >
+                  {EMAIL_THEMES.map(theme => (
+                    <option key={theme.id} value={theme.id}>{theme.name}</option>
+                  ))}
+                </select>
+                <p className="text-xs text-slate-500 mt-1">
+                  {EMAIL_THEMES.find(t => t.id === selectedThemeId)?.description}
+                </p>
+              </div>
+
               <div className="space-y-2">
                 <label className="text-sm font-bold text-slate-400 uppercase tracking-widest text-[10px]">What are you writing?</label>
                 <textarea 

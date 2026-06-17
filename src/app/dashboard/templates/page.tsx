@@ -2,13 +2,14 @@
 
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { FileText, Plus, Edit, Trash2, Sparkles } from 'lucide-react';
+import { FileText, Plus, Edit, Trash2, Sparkles, Eye, X } from 'lucide-react';
 import { getUserTemplates, deleteTemplate } from './actions';
 import Link from 'next/link';
 
 export default function TemplatesPage() {
   const [templates, setTemplates] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [previewTemplate, setPreviewTemplate] = useState<any | null>(null);
 
   useEffect(() => {
     async function fetchTemplates() {
@@ -80,6 +81,12 @@ export default function TemplatesPage() {
                   <FileText className="w-5 h-5 text-indigo-400" />
                 </div>
                 <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <button 
+                    onClick={() => setPreviewTemplate(template)}
+                    className="p-2 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition-colors"
+                  >
+                    <Eye className="w-4 h-4" />
+                  </button>
                   <button className="p-2 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition-colors">
                     <Edit className="w-4 h-4" />
                   </button>
@@ -109,6 +116,37 @@ export default function TemplatesPage() {
               </div>
             </motion.div>
           ))}
+        </div>
+      )}
+
+      {/* Live Preview Modal */}
+      {previewTemplate && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+          <motion.div 
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="bg-slate-900 border border-white/10 rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col shadow-2xl"
+          >
+            <div className="flex items-center justify-between p-4 border-b border-white/10 bg-slate-950">
+              <div>
+                <h3 className="font-bold text-white">{previewTemplate.name}</h3>
+                <p className="text-xs text-slate-400">Subject: {previewTemplate.subject}</p>
+              </div>
+              <button 
+                onClick={() => setPreviewTemplate(null)}
+                className="p-2 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto bg-white/5 p-8 relative">
+              <div className="bg-white rounded-lg shadow-xl overflow-hidden mx-auto max-w-[600px] min-h-[400px]">
+                {/* We use an iframe-like rendering or just dangerouslySetInnerHTML. 
+                    Since the templates might have dark backgrounds, we just inject it directly. */}
+                <div dangerouslySetInnerHTML={{ __html: previewTemplate.htmlContent }} />
+              </div>
+            </div>
+          </motion.div>
         </div>
       )}
     </div>
