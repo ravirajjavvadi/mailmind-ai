@@ -65,8 +65,13 @@ export default function AutomationsPage() {
 
   const handleDelete = async (id: string) => {
     if (confirm("Delete this automation rule?")) {
-      await deleteWorkflow(id);
-      setWorkflows(workflows.filter(w => w.id !== id));
+      try {
+        await deleteWorkflow(id);
+        setWorkflows(workflows.filter(w => w.id !== id));
+      } catch (err) {
+        console.error(err);
+        alert("Failed to delete automation. It may be locked.");
+      }
     }
   };
 

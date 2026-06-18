@@ -1,7 +1,7 @@
 'use server';
 
 import { db } from "@/lib/db";
-import { workflows } from "@/lib/db/schema";
+import { workflows, emailLogs } from "@/lib/db/schema";
 import { eq, desc } from "drizzle-orm";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -41,6 +41,11 @@ export async function createWorkflow(data: { name: string, appId: string, trigge
 export async function deleteWorkflow(id: string) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) throw new Error("Unauthorized");
+
+  // Remove the foreign key constraint issue by nullifying the relation in history first
+  await db.update(emailLogs)
+    .set({ workflowId: null })
+    .where(eq(emailLogs.workflowId, id));
 
   await db.delete(workflows).where(eq(workflows.id, id));
   return { success: true };
