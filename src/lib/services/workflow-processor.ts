@@ -111,24 +111,38 @@ export async function processWorkflow(event: typeof events.$inferSelect) {
       }
 
       // 4. Send Email using Project's SMTP
-      await transporter.sendMail({
-        from: `"${app.name}" <${app.smtpUser}>`,
-        to: recipient,
-        subject: finalSubject,
-        html: finalHtml, // Send as HTML!
-      });
+      try {
+        await transporter.sendMail({
+          from: `"${app.name}" <${app.smtpUser}>`,
+          to: recipient,
+          subject: finalSubject,
+          html: finalHtml, // Send as HTML!
+        });
 
-      // 5. Log the action
-      await db.insert(emailLogs).values({
-        userId: client.id,
-        workflowId: workflow.id,
-        recipientEmail: recipient,
-        subject: finalSubject,
-        content: finalHtml,
-        status: "sent",
-      });
+        // 5. Log the action as successful
+        await db.insert(emailLogs).values({
+          userId: client.id,
+          workflowId: workflow.id,
+          recipientEmail: recipient,
+          subject: finalSubject,
+          content: finalHtml,
+          status: "sent",
+        });
 
-      console.log(`[MailMind] Invisible Automation Success: Email sent to ${recipient} via ${app.smtpUser}`);
+        console.log(`[MailMind] Invisible Automation Success: Email sent to ${recipient} via ${app.smtpUser}`);
+      } catch (sendError) {
+        console.error(`[MailMind] SMTP Delivery Failed for ${recipient}:`, sendError);
+        
+        // Log the failure so it appears on the dashboard
+        await db.insert(emailLogs).values({
+          userId: client.id,
+          workflowId: workflow.id,
+          recipientEmail: recipient,
+          subject: finalSubject,
+          content: finalHtml,
+          status: "failed",
+        });
+      }
     }
   } catch (error) {
     console.error("[MailMind] Workflow Error:", error);
